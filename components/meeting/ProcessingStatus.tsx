@@ -4,9 +4,49 @@ import {
   Languages,
   LoaderCircle,
   Sparkles,
+  Upload,
 } from "lucide-react";
 export type ProcessingStage =
   "uploading" | "transcribing" | "translating" | "generating";
+
+export const processingTitles: Record<ProcessingStage, string> = {
+  uploading: "Estamos subiendo el audio de tu reunión.",
+  transcribing: "Tu conversación está tomando forma.",
+  translating: "La misma conversación, en español.",
+  generating: "Ordenando las ideas de tu equipo.",
+};
+
+const flows = {
+  audio: [
+    {
+      stage: "uploading",
+      icon: Upload,
+      title: "Subir el audio",
+      text: "Lo enviamos de forma segura para procesarlo.",
+    },
+    {
+      stage: "transcribing",
+      icon: FileText,
+      title: "Transcribir la conversación",
+      text: "Conservamos el idioma original.",
+    },
+    {
+      stage: "generating",
+      icon: Sparkles,
+      title: "Crear la minuta",
+      text: "Temas, decisiones y próximos pasos.",
+    },
+  ],
+  translation: [
+    {
+      stage: "translating",
+      icon: Languages,
+      title: "Traducir al español",
+      text: "El texto original se mantiene disponible.",
+    },
+  ],
+} as const;
+
 export function ProcessingStatus({
   stage,
   onCancel,
@@ -14,74 +54,47 @@ export function ProcessingStatus({
   stage: ProcessingStage;
   onCancel: () => void;
 }) {
-  const titles = {
-    uploading: "Subiendo audio…",
-    transcribing: "Tu conversación está tomando forma.",
-    translating: "La misma conversación, en español.",
-    generating: "Ordenando las ideas de tu equipo.",
-  };
+  const flow = stage === "translating" ? flows.translation : flows.audio;
+  const current = flow.findIndex((item) => item.stage === stage);
   return (
-    <div className="card processing-card" role="status" aria-live="polite">
-      <span className="processing-icon">
-        <LoaderCircle className="spin" size={30} />
-      </span>
-      <h2>{titles[stage]}</h2>
-      <p>Podés dejar esta pestaña abierta mientras procesamos la reunión.</p>
-      <ol className="processing-steps">
-        <li
-          className={
-            stage === "transcribing" || stage === "uploading"
-              ? "active"
-              : "done"
-          }
-        >
-          <span>
-            {stage === "transcribing" || stage === "uploading" ? (
-              <FileText size={18} />
-            ) : (
-              <Check size={18} />
-            )}
-          </span>
-          <div>
-            <strong>
-              {stage === "uploading"
-                ? "Subiendo audio…"
-                : stage === "transcribing"
-                  ? "Transcribiendo…"
-                  : "Transcripción disponible"}
-            </strong>
-            <p>Conservamos la conversación en su idioma original.</p>
-          </div>
-        </li>
-        {stage === "translating" && (
-          <li className="active">
-            <span>
-              <Languages size={18} />
-            </span>
-            <div>
-              <strong>Traduciendo al español…</strong>
-              <p>El texto original se mantiene disponible.</p>
-            </div>
-          </li>
-        )}
-        {stage === "generating" && (
-          <li className="active">
-            <span>
-              <Sparkles size={18} />
-            </span>
-            <div>
-              <strong>Generando minuta…</strong>
-              <p>Extrayendo temas, decisiones y próximos pasos.</p>
-            </div>
-          </li>
-        )}
+    <div className="processing">
+      <ol className="processing-steps" role="status" aria-live="polite">
+        {flow.map(({ stage: key, icon: Icon, title, text }, index) => {
+          const state =
+            index < current ? "done" : index === current ? "active" : "pending";
+          return (
+            <li key={key} className={state}>
+              <span className="processing-icon">
+                {state === "done" ? (
+                  <Check size={19} />
+                ) : state === "active" ? (
+                  <LoaderCircle size={19} className="spin" />
+                ) : (
+                  <Icon size={19} />
+                )}
+              </span>
+              <div>
+                <strong>
+                  {title}
+                  {state === "active" && "…"}
+                </strong>
+                <p>{text}</p>
+              </div>
+              {state === "active" && (
+                <span className="processing-bar" aria-hidden="true" />
+              )}
+            </li>
+          );
+        })}
       </ol>
-      <button className="button secondary small" onClick={onCancel}>
-        Cancelar procesamiento
-      </button>
-      <p className="processing-note">
-        Tus datos se conservan en esta sesión si cancelás.
-      </p>
+      <div className="sticky-actions">
+        <button className="button dark wide" onClick={onCancel}>
+          Cancelar procesamiento
+        </button>
+        <p className="action-note">
+          Tus datos se conservan en esta sesión si cancelás.
+        </p>
+      </div>
     </div>
   );
 }

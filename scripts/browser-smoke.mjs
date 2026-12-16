@@ -48,17 +48,19 @@ try {
     fullPage: true,
   });
   await page
-    .getByRole("link", { name: /EMPEZÁ POR UNA CONVERSACIÓN/i })
+    .getByRole("link", { name: /Empezar una reunión/i })
     .click();
   if (fileMode)
     await page
       .getByRole("button", { name: "Subir audio", exact: true })
       .click();
+  await page.getByText("Los detalles de la reunión", { exact: true }).click();
   await page
     .getByLabel(/Título de la reunión/i)
     .fill("Seguimiento del proyecto");
   await page.getByLabel(/Autor de la minuta/i).fill("Ana Pérez");
   await page.getByLabel(/Lugar o modalidad/i).fill("Sala de reuniones");
+  await page.getByText("¿Quiénes participan?", { exact: true }).click();
   await page.getByRole("button", { name: "Agregar participante" }).click();
   await page.getByLabel("Participante 1", { exact: true }).fill("Luis García");
   await page.getByLabel(/Área/).fill("Ingeniería");
@@ -92,10 +94,10 @@ try {
     await page.setViewportSize({ width: 1440, height: 1100 });
   } else {
     await page.getByRole("button", { name: "Iniciar reunión" }).click();
-    await page.getByText("Grabando", { exact: true }).waitFor();
+    await page.getByText("Grabando", { exact: true }).waitFor({ state: "attached" });
     await page.waitForTimeout(1400);
     await page.getByRole("button", { name: "Pausar", exact: true }).click();
-    await page.getByText("En pausa", { exact: true }).waitFor();
+    await page.getByText("En pausa", { exact: true }).waitFor({ state: "attached" });
     await page.screenshot({
       path: path.join(output, "recording-desktop.png"),
       fullPage: true,
@@ -106,7 +108,7 @@ try {
       .click();
     await page.getByRole("dialog").waitFor();
     await page.getByRole("button", { name: "Sí, finalizar" }).click();
-    await page.getByText("Grabación finalizada", { exact: true }).waitFor();
+    await page.getByText("Grabación finalizada", { exact: true }).waitFor({ state: "attached" });
     const audioDownload = page.waitForEvent("download");
     await page.getByRole("link", { name: "Descargar audio" }).click();
     await (

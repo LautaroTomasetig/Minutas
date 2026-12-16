@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   FileText,
   CheckCircle2,
@@ -24,9 +24,12 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 export function MinuteResult({
   minute,
   onChange,
+  children,
 }: {
   minute: Minute;
   onChange: (minute: Minute) => void;
+  /** Extra content shown after the document, above the export bar. */
+  children?: ReactNode;
 }) {
   const [editing, setEditing] = useState<
     number | "metadata" | "introduction" | null
@@ -95,25 +98,6 @@ export function MinuteResult({
             compartirla.
           </p>
         </div>
-      </div>
-      <div className="result-toolbar">
-        <p>
-          {editing !== null
-            ? "Aplicá o cancelá la edición antes de exportar."
-            : "Documento editable · En español"}
-        </p>
-        <button
-          className="button primary"
-          disabled={editing !== null || exporting}
-          onClick={exportPdf}
-        >
-          {exporting ? (
-            <LoaderCircle size={17} className="spin" />
-          ) : (
-            <Download size={17} />
-          )}
-          {exporting ? "Preparando PDF…" : "Exportar PDF"}
-        </button>
       </div>
       <p className="edit-message" role="status">
         {message}
@@ -370,6 +354,26 @@ export function MinuteResult({
             Agregar punto
           </button>
         )}
+      </div>
+      {children}
+      <div className="sticky-actions">
+        <button
+          className="button primary wide"
+          disabled={editing !== null || exporting}
+          onClick={exportPdf}
+        >
+          {exporting ? (
+            <LoaderCircle size={17} className="spin" />
+          ) : (
+            <Download size={17} />
+          )}
+          {exporting ? "Preparando PDF…" : "Exportar PDF"}
+        </button>
+        <p className="action-note">
+          {editing !== null
+            ? "Aplicá o cancelá la edición antes de exportar."
+            : "Documento editable · En español"}
+        </p>
       </div>
       {deleting !== null && (
         <ConfirmDialog

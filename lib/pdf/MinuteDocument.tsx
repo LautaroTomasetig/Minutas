@@ -1,4 +1,11 @@
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import {
+  Document,
+  Image,
+  Page,
+  Text,
+  View,
+  StyleSheet,
+} from "@react-pdf/renderer";
 import { statusLabels, type Minute } from "@/lib/schemas/minute";
 
 const s = StyleSheet.create({
@@ -20,8 +27,7 @@ const s = StyleSheet.create({
     paddingBottom: 12,
     marginBottom: 24,
   },
-  brand: { fontSize: 21, fontWeight: 600 },
-  accent: { color: "#d85736" },
+  brand: { width: 88, height: 21 },
   eyebrow: { fontSize: 7, color: "#6b798b", letterSpacing: 1.3 },
   title: { fontSize: 22, lineHeight: 1.3, fontWeight: 600, marginBottom: 22 },
   metadata: {
@@ -74,7 +80,13 @@ const s = StyleSheet.create({
 
 // Fixed metadata removes the export clock from the resulting PDF bytes.
 const documentDate = new Date("2000-01-01T00:00:00.000Z");
-export function MinuteDocument({ minute }: { minute: Minute }) {
+export function MinuteDocument({
+  minute,
+  logoSrc,
+}: {
+  minute: Minute;
+  logoSrc: { data: Buffer; format: "png" };
+}) {
   return (
     <Document
       title={minute.title}
@@ -88,9 +100,8 @@ export function MinuteDocument({ minute }: { minute: Minute }) {
     >
       <Page size="A4" style={s.page} wrap>
         <View style={s.header} fixed>
-          <Text style={s.brand}>
-            minutas<Text style={s.accent}>.</Text>
-          </Text>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf Image has no alt prop */}
+          <Image style={s.brand} src={logoSrc} />
           <Text style={s.eyebrow}>REGISTRO DE REUNIÓN</Text>
         </View>
         <Text style={s.title}>{minute.title}</Text>

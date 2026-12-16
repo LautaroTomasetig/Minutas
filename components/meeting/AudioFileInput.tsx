@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Upload, Download } from "lucide-react";
+import { ArrowRight, Download, FileAudio, Upload } from "lucide-react";
 import { MAX_AUDIO_BYTES } from "@/lib/audio";
 import { audioMimeSchema } from "@/lib/schemas/audioUpload";
 
@@ -64,23 +64,12 @@ export function AudioFileInput({
     );
   }
   return (
-    <div className="card recorder-card">
-      <div className="section-heading">
-        <span className="section-icon">
-          <Upload size={19} />
-        </span>
-        <div>
-          <h2>Audio de la reunión</h2>
-          <p>Usá una grabación que ya tengas en tu computadora.</p>
-        </div>
-      </div>
+    <div className={onSelect ? "audio-file" : "card recorder-card"}>
       {onSelect && (
-        <div className="field">
-          <label htmlFor="meeting-audio-file">
-            Seleccionar archivo de audio
-          </label>
+        <div className={`dropzone${file ? " has-file" : ""}`}>
           <input
             id="meeting-audio-file"
+            className="visually-hidden"
             type="file"
             accept={[
               ".mp3",
@@ -90,24 +79,33 @@ export function AudioFileInput({
               ".webm",
               ...audioMimeSchema.options,
             ].join(",")}
+            aria-label="Seleccionar archivo de audio"
             aria-describedby="audio-file-help"
             aria-invalid={!!error}
             onChange={(event) => {
               select(event.currentTarget.files?.[0]);
             }}
           />
+          <label htmlFor="meeting-audio-file">
+            <span className="dropzone-icon">
+              {file ? <FileAudio size={26} /> : <Upload size={26} />}
+            </span>
+            <span className="dropzone-title">
+              {file ? "Cambiar archivo" : "Seleccionar archivo de audio"}
+            </span>
+          </label>
+          <p className="dropzone-hint" id="audio-file-help">
+            MP3, WAV, M4A, MP4 o WebM · Máximo {MAX_AUDIO_BYTES / 1_000_000} MB
+          </p>
         </div>
       )}
-      <p className="recorder-hint" id="audio-file-help">
-        MP3, WAV, M4A, MP4 o WebM · Máximo {MAX_AUDIO_BYTES / 1_000_000} MB.
-      </p>
       {error && (
         <div className="notice error" role="alert">
           {error}
         </div>
       )}
       {file && (
-        <>
+        <div className="file-summary">
           <h2>{file.name}</h2>
           <p>{(file.size / 1_000_000).toFixed(1)} MB</p>
           {url && (
@@ -117,20 +115,21 @@ export function AudioFileInput({
                 src={url}
                 aria-label="Escuchar audio seleccionado"
               />
-              <div className="actions">
-                <a href={url} download={file.name} className="button secondary">
-                  <Download size={16} />
-                  Descargar audio
-                </a>
-                {onProcess && (
-                  <button className="button primary" onClick={onProcess}>
-                    Procesar reunión
-                  </button>
-                )}
-              </div>
+              <a href={url} download={file.name} className="text-button">
+                <Download size={15} />
+                Descargar audio
+              </a>
             </div>
           )}
-        </>
+        </div>
+      )}
+      {onProcess && file && url && (
+        <div className="sticky-actions">
+          <button className="button primary wide" onClick={onProcess}>
+            Procesar reunión
+            <ArrowRight size={18} />
+          </button>
+        </div>
       )}
     </div>
   );

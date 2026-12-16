@@ -1,121 +1,149 @@
-.processing-card {
-  padding: 38px;
-  text-align: center;
-}
-.processing-icon {
-  width: 68px;
-  height: 68px;
-  background: var(--accent-soft);
-  border-radius: 18px;
-  display: grid;
-  place-items: center;
-  color: var(--accent);
-  margin: 0 auto 24px;
-}
-.processing-card h2 {
-  font-size: 25px;
-  max-width: 350px;
-  margin: auto;
-}
-.processing-card > p {
-  font-size: 12px;
-  margin: 14px auto;
-  max-width: 330px;
+/* ——— Processing (step 3) ——— */
+.processing {
+  display: flex;
+  flex-direction: column;
 }
 .processing-steps {
   list-style: none;
-  padding: 22px 0;
-  margin: 10px auto 20px;
-  text-align: left;
-  max-width: 350px;
+  padding: 0;
+  margin: 0 0 8px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 10px;
 }
 .processing-steps li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
-}
-.processing-steps li > span {
-  background: #f1f4f7;
-  border-radius: 9px;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  transition:
+    border-color 0.3s,
+    background 0.3s;
 }
 .processing-steps strong {
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 500;
 }
 .processing-steps p {
-  font-size: 11px;
-  margin-top: 5px;
+  font-size: 12px;
+  margin-top: 1px;
 }
-.processing-steps .active > span {
+.processing-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: var(--bg);
+  color: var(--icon-soft);
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.processing-steps .active {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  animation: step-glow 2s ease-in-out infinite;
 }
-.processing-steps .done > span {
-  background: #edf5f1;
+.processing-steps .done {
+  animation: step-done 0.4s ease-out both;
+}
+/* Indeterminate loading bar along the bottom of the active step. */
+.processing-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.processing-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: loading 1.4s ease-in-out infinite;
+}
+@keyframes loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes step-glow {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+}
+@keyframes step-done {
+  from {
+    transform: scale(0.97);
+  }
+}
+.processing-steps .active .processing-icon {
+  background: var(--accent);
+  color: #fff;
+}
+.processing-steps .done .processing-icon {
+  background: #e6f2ec;
   color: var(--green);
 }
-.processing-card .processing-note {
-  font-size: 10px;
-  margin-top: 18px;
+.processing-steps .pending strong {
+  color: var(--muted);
 }
+
+/* ——— Transcript & extras (step 4) ——— */
 .transcript-card {
-  padding: 28px;
+  padding: 22px 20px;
 }
 .transcript-card .section-heading p {
-  font-size: 11px;
+  font-size: 12px;
 }
 .transcript-text {
-  font-size: 13px;
-  line-height: 1.9;
+  font-size: 14px;
+  line-height: 1.85;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 480px;
+  max-height: 46dvh;
   overflow: auto;
-  padding: 16px 0;
+  padding: 12px 0;
 }
 .transcript-card details {
   border-top: 1px solid var(--line);
-  padding: 14px 0;
+  padding: 12px 0;
 }
 .transcript-card summary,
-.audio-details > summary {
+.audio-details > summary,
+.result-support > summary {
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 12px 2px;
+}
+.transcript-card summary {
+  color: var(--ink);
+  padding: 0;
 }
 .transcript-card .actions {
-  margin-top: 15px;
+  margin-top: 12px;
 }
 .audio-details {
+  margin-top: 12px;
+}
+.result-support {
   margin-top: 20px;
 }
-.audio-details > summary {
-  color: var(--muted);
-  padding: 10px;
-}
-.audio-details .recorder-card {
-  margin-top: 10px;
-}
-.generate-actions {
-  margin-top: 20px;
-  display: flex;
-  justify-content: flex-end;
-}
-.processing-card + .session-note {
-  margin-top: 20px;
-}
-@media (max-width: 720px) {
-  .processing-card {
-    padding: 30px 20px;
-  }
-  .transcript-card {
-    padding: 22px 18px;
-  }
+.result-support .transcript-card {
+  margin-top: 6px;
 }

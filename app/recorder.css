@@ -1,241 +1,318 @@
+/* Card used for audio inside the result "details" (AudioFileInput / recorder). */
 .recorder-card {
-  padding: 35px;
+  padding: 28px;
   text-align: center;
 }
-.recording-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #edf4f1;
-  color: #28745d;
-  border-radius: 30px;
-  padding: 6px 13px;
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 21px;
-}
-.recording-badge.recording {
-  background: #fff0ea;
-  color: #c14c31;
-}
-.recording-badge.paused {
-  background: #fff7e6;
-  color: #8b682b;
-}
-.recording-badge.error {
-  background: #fff0ee;
-  color: #ad382e;
-}
-.recording-dot {
-  width: 7px;
-  height: 7px;
-  background: currentColor;
-  border-radius: 50%;
-}
-.recording .recording-dot {
-  animation: blink 1.6s ease-in-out infinite;
-}
 .recorder-card h2 {
-  font-size: 22px;
+  font-size: 18px;
   overflow-wrap: anywhere;
 }
-.mic-orbit {
-  display: grid;
-  place-items: center;
-  width: 102px;
-  height: 102px;
-  border-radius: 50%;
-  background: #f0f3f6;
-  color: #71879a;
-  margin: 30px auto 24px;
-  border: 12px solid #f8f9fb;
+
+/* ——— Recording wave (hero art of step 2) ——— */
+.wave {
+  --wave-line: color-mix(in srgb, var(--accent-deep) 55%, transparent);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: 180px;
+  background:
+    linear-gradient(var(--wave-line), var(--wave-line)) 0 15.2% / 100% 1.5px
+      no-repeat,
+    linear-gradient(var(--wave-line), var(--wave-line)) 0 40.9% / 100% 1.5px
+      no-repeat,
+    linear-gradient(var(--wave-line), var(--wave-line)) 0 66.6% / 100% 1.5px
+      no-repeat,
+    linear-gradient(var(--wave-line), var(--wave-line)) 0 92.5% / 100% 1.5px
+      no-repeat;
 }
-.mic-orbit.recording {
-  background: #fff0e8;
-  color: var(--accent);
-  border-color: #fff9f5;
-  animation: orbit 2.4s ease-in-out infinite;
+.wave span {
+  position: absolute;
+  width: clamp(6px, 1.8%, 10px);
+  translate: -50% 0;
+  border-radius: 9px;
+  background: #fff;
+  transform-origin: center;
+  animation: wave-bar var(--duration) ease-in-out var(--delay) infinite;
+  animation-play-state: paused;
+}
+.wave span.dark {
+  background: var(--accent-deep);
+}
+.wave.recording span {
+  animation-play-state: running;
+}
+
+/* ——— Recorder controls ——— */
+.recorder {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
 }
 .timer {
-  font-size: 53px;
-  letter-spacing: 2px;
+  font-size: 60px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
   color: var(--ink);
   line-height: 1.1;
+  margin-bottom: 26px;
 }
-.recorder-hint {
-  font-size: 12px;
-  max-width: 330px;
-  margin: 16px auto 27px;
+.recorder.finished .timer {
+  font-size: 40px;
+  margin-bottom: 14px;
+}
+.recorder.paused .timer {
+  animation: blink 1.6s ease-in-out infinite;
 }
 .recorder-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  justify-items: center;
+  padding: 0 8%;
+}
+.recorder-main-halo {
+  grid-column: 2;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.recorder-main {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+.recorder-main svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.2;
+}
+.recorder-main:hover:not(:disabled) {
+  background: var(--accent-deep);
+}
+.recorder-main:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.recorder-main:disabled {
+  opacity: 0.8;
+}
+.recorder.recording .recorder-main {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.recorder-side {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: -40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--icon-soft);
+  animation: fade-in 0.3s ease-out both;
+}
+.recorder-side:hover {
+  color: var(--muted);
+  background: var(--bg);
+}
+.recorder-side svg {
+  width: 30px;
+  height: 30px;
+}
+.recorder-side.discard {
+  grid-column: 1;
+}
+.recorder-side.stop {
+  grid-column: 3;
+}
+.recorder-side.stop svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 0;
+}
+.recorder-caption {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  margin-top: 12px;
 }
 .recorder-footnote {
   border-top: 1px solid var(--line);
-  padding-top: 19px;
-  margin-top: 30px;
+  padding-top: 14px;
+  margin-top: 56px;
   display: flex;
   justify-content: space-between;
   gap: 12px;
   font-size: 10px;
   color: var(--muted);
 }
-.session-note {
-  font-size: 11px;
-  margin: 15px 5px;
+.recorder:not(.recording, .paused) .recorder-footnote {
+  margin-top: 22px;
 }
-.confirm-dialog {
-  padding: 28px;
+.audio-details .recorder {
+  background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  max-width: 450px;
-  width: calc(100% - 36px);
+  border-radius: var(--radius);
+  padding: 26px 20px;
+  margin-top: 10px;
+}
+.audio-review audio {
+  width: 100%;
+  height: 44px;
+}
+.audio-review .actions {
+  justify-content: center;
+  gap: 4px;
+}
+
+/* ——— Upload (step 2, file) ——— */
+.audio-file {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.dropzone {
+  position: relative;
+  border: 2px dashed #f0b8a6;
+  background: var(--accent-soft);
+  border-radius: 20px;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.dropzone:hover,
+.dropzone:focus-within {
+  border-color: var(--accent);
+}
+.dropzone:focus-within {
+  outline: 3px solid #3980ac;
+  outline-offset: 3px;
+}
+.dropzone label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px 6px;
+  cursor: pointer;
+}
+.dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.dropzone-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.dropzone-hint {
+  font-size: 12px;
+  padding: 0 16px 24px;
+}
+.dropzone.has-file label {
+  flex-direction: row;
+  justify-content: center;
+  padding: 16px;
+}
+.dropzone.has-file .dropzone-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.dropzone.has-file .dropzone-hint {
+  display: none;
+}
+.file-summary {
+  margin-top: 18px;
+  text-align: center;
+  animation: fade-in 0.3s ease-out both;
+}
+.file-summary h2 {
+  font-size: 17px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.file-summary > p {
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.audio-file .notice {
+  margin-top: 16px;
+}
+
+/* ——— Dialog ——— */
+.confirm-dialog {
+  padding: 26px;
+  border: 0;
+  border-radius: 24px;
+  max-width: 440px;
+  width: calc(100% - 32px);
   color: var(--ink);
   box-shadow: 0 20px 70px #19293630;
+  font-family: var(--font);
+}
+.confirm-dialog[open] {
+  animation: rise 0.25s ease-out both;
 }
 .confirm-dialog::backdrop {
   background: #16233266;
   backdrop-filter: blur(3px);
 }
 .confirm-dialog h2 {
-  font-size: 23px;
+  font-size: 21px;
+  font-weight: 500;
 }
 .confirm-dialog p {
   font-size: 14px;
-  margin: 15px 0 25px;
+  margin: 12px 0 22px;
 }
 .confirm-dialog .actions {
   justify-content: flex-end;
 }
-.audio-review {
-  margin-top: 20px;
-}
-.audio-review audio {
-  width: 100%;
-  height: 42px;
-  margin-bottom: 19px;
-}
-.audio-review .actions {
-  justify-content: center;
-}
-.spin {
-  animation: spin 1s linear infinite;
-}
-.recording-badge.requesting {
-  background: #eff3f8;
-  color: #506f8a;
-}
-.notice {
-  text-align: left;
-}
+
 @keyframes blink {
   50% {
     opacity: 0.35;
   }
 }
-@keyframes orbit {
+@keyframes wave-bar {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
   50% {
-    box-shadow: 0 0 0 8px #fff8f2;
+    transform: scaleY(0.6);
   }
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 12%, transparent);
   }
 }
 @media (max-width: 720px) {
-  .recorder-card {
-    padding: 28px 18px;
-  }
-  .timer {
-    font-size: 46px;
-  }
-  .recorder-controls .button {
-    flex: 1;
-  }
-  .recorder-footnote {
-    font-size: 9px;
-  }
   .confirm-dialog .actions .button {
     flex: 1;
   }
 }
-
-/* Brand palette for the microphone card; layout and file input stay unchanged. */
-.recorder-card:has(> .recording-badge) {
-  background: #1f2c39;
-  border-color: #f8f9fb26;
-  color: #f8f9fb;
-}
-.recorder-card > .recording-badge {
-  background: #f8f9fb0d;
-  color: #f8f9fb;
-  box-shadow: inset 0 0 0 1px #f8f9fb26;
-}
-.recorder-card > .recording-badge.recording,
-.recorder-card > .recording-badge.error {
-  background: #d8573626;
-  box-shadow: inset 0 0 0 1px #d8573680;
-}
-.recorder-card > .recording-badge .recording-dot {
-  background: #d85736;
-}
-.recorder-card > .recording-badge.paused .recording-dot {
-  background: #f8f9fb;
-}
-.recorder-card:has(> .recording-badge) > h2,
-.recorder-card > .timer {
-  color: #f8f9fb;
-}
-.recorder-card > .mic-orbit {
-  background: #f8f9fb0d;
-  border-color: #f8f9fb08;
-  color: #d85736;
-}
-.recorder-card > .mic-orbit.recording {
-  background: #d857361f;
-  border-color: #d857360d;
-  animation-name: recorder-brand-orbit;
-}
-.recorder-card:has(> .recording-badge) > .recorder-hint,
-.recorder-card > .recorder-footnote {
-  color: #f8f9fbba;
-}
-.recorder-card > .recorder-footnote {
-  border-color: #f8f9fb26;
-}
-.recorder-card > .recorder-controls .secondary,
-.recorder-card:has(> .recording-badge) > .audio-review .secondary {
-  background: #f8f9fb;
-  border-color: #f8f9fb;
-  color: #1f2c39;
-}
-.recorder-card > .recorder-controls .secondary:hover,
-.recorder-card:has(> .recording-badge) > .audio-review .secondary:hover {
-  background: #f8f9fbe6;
-  border-color: #f8f9fbe6;
-}
-.recorder-card > .recorder-controls :is(.primary, .danger),
-.recorder-card:has(> .recording-badge) > .audio-review .primary {
-  background: #d85736;
-  border-color: #d85736;
-  color: #f8f9fb;
-}
-.recorder-card > .recorder-controls :is(.primary, .danger):hover,
-.recorder-card:has(> .recording-badge) > .audio-review .primary:hover {
-  background: #d85736;
-  box-shadow: inset 0 0 0 100px #1f2c3926;
-}
-.recorder-card:has(> .recording-badge) > .notice {
-  color: #1f2c39;
-}
-@keyframes recorder-brand-orbit {
-  50% {
-    box-shadow: 0 0 0 8px #d8573614;
+@media (max-height: 700px) {
+  .timer {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  .recorder-footnote {
+    margin-top: 48px;
   }
 }

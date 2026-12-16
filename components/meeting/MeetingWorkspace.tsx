@@ -1,22 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  Check,
-  Mic,
-  Upload,
-  FileText,
-  Download,
-  AlertCircle,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, Check, Mic, Upload } from "lucide-react";
 import { MeetingForm } from "./MeetingForm";
 import type { Meeting } from "@/lib/schemas/meeting";
 import type { Transcription } from "@/lib/schemas/api";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { AudioRecorder } from "./AudioRecorder";
+import { RecordingWave, recordingHints } from "./RecordingWave";
 import { AudioFileInput } from "./AudioFileInput";
-import { ProcessingStatus, type ProcessingStage } from "./ProcessingStatus";
+import {
+  ProcessingStatus,
+  processingTitles,
+  type ProcessingStage,
+} from "./ProcessingStatus";
 import { TranscriptPanel } from "./TranscriptPanel";
 import {
   generateMinute,
@@ -25,6 +21,15 @@ import {
 } from "@/lib/api/meetings";
 import type { Minute } from "@/lib/schemas/minute";
 import { MinuteResult } from "./MinuteResult";
+import { Screen } from "@/components/ui/Screen";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  DoneArt,
+  FormArt,
+  MinuteArt,
+  ProcessingArt,
+  UploadArt,
+} from "@/components/ui/Illustrations";
 
 export function MeetingWorkspace({
   aiConfigured = false,
@@ -36,6 +41,9 @@ export function MeetingWorkspace({
   );
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [meeting, setMeeting] = useState<Meeting | null>(null);
+  // Meeting data kept while the user steps back to edit it.
+  const [draft, setDraft] = useState<Meeting | null>(null);
+  const [confirmBack, setConfirmBack] = useState(false);
   const [transcription, setTranscription] = useState<Transcription | null>(
     null,
   );
@@ -58,7 +66,7 @@ export function MeetingWorkspace({
     [],
   );
   useEffect(() => {
-    if (!meeting) return;
+    if (!meeting && !draft) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
@@ -83,7 +91,22 @@ export function MeetingWorkspace({
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", navigate, true);
     };
-  }, [meeting]);
+  }, [meeting, draft]);
+  // Step 2 → step 1: keep the details (and any audio) so they can be edited.
+  function backToDetails() {
+    if (recorder.status === "recording") recorder.pause();
+    setDraft(meeting);
+    setMeeting(null);
+    setError(null);
+  }
+  // Step 4 → step 2: the audio stays; the text generated from it is dropped.
+  function backToAudio() {
+    setConfirmBack(false);
+    setTranscription(null);
+    setTranslation(null);
+    setMinute(null);
+    setError(null);
+  }
   async function processAudio() {
     const audio = audioSource === "file" ? audioFile : recorder.blob;
     if (!audio || controller.current) return;
@@ -165,224 +188,266 @@ export function MeetingWorkspace({
       setProcessing(null);
     }
   }
-  return (
-    <main className="container workspace">
-      <Link href="/" className="back-link">
-        <ArrowLeft size={16} />
-        Reuniones
-      </Link>
-      <div className="page-heading">
-        <p className="eyebrow">UN ESPACIO PARA CADA CONVERSACIÓN</p>
-        <h1>
-          {minute
-            ? "Tu minuta"
-            : transcription
-              ? "Tu conversación"
-              : meeting
-                ? "En reunión"
-                : "Nueva reunión"}
-          <span className="accent">.</span>
-        </h1>
-        <p>
-          {minute
-            ? "Lo que se conversó, listo para convertirse en próximos pasos."
-            : meeting
-              ? "Cada idea cuenta. Mantené esta pestaña abierta hasta terminar."
-              : "Concentrate en la conversación. Nosotros nos ocupamos de la minuta."}
-        </p>
-      </div>
-      <div className="workspace-grid">
-        <div>
-          {!aiConfigured && !minute && (
-            <div className="notice">
-              <AlertCircle size={17} />
-              <p>
-                La generación con IA todavía no está disponible. Podés grabar la
-                reunión y descargar el audio.
-              </p>
-            </div>
-          )}
-          {error && (
-            <div className="notice error" role="alert">
-              <AlertCircle size={17} />
-              {error}
-            </div>
-          )}
-          {processing && (
-            <ProcessingStatus
-              stage={processing}
-              onCancel={() => controller.current?.abort()}
-            />
-          )}
-          <div hidden={processing !== null}>
-            {!transcription && (
-              <div className="form-bottom">
-                <div
-                  className="actions"
-                  role="group"
-                  aria-label="Origen del audio"
-                >
-                  <button
-                    type="button"
-                    className={
-                      audioSource === "microphone"
-                        ? "button primary"
-                        : "button secondary"
-                    }
-                    aria-pressed={audioSource === "microphone"}
-                    disabled={recordingBusy}
-                    onClick={() => {
-                      setAudioSource("microphone");
-                      setError(null);
-                    }}
-                  >
-                    <Mic size={17} />
-                    Grabar con micrófono
-                  </button>
-                  <button
-                    type="button"
-                    className={
-                      audioSource === "file"
-                        ? "button primary"
-                        : "button secondary"
-                    }
-                    aria-pressed={audioSource === "file"}
-                    disabled={recordingBusy}
-                    onClick={() => {
-                      setAudioSource("file");
-                      setError(null);
-                    }}
-                  >
-                    <Upload size={17} />
-                    Subir audio
-                  </button>
-                </div>
-              </div>
-            )}
+  const notices = error && (
+    <div className="notice error" role="alert">
+      <AlertCircle size={17} />
+      {error}
+    </div>
+  );
+  const sessionNote = (
+    <p className="session-note">
+      El audio y los datos permanecen en esta pestaña. Se perderán al salir o
+      recargar.
+    </p>
+  );
+  const sourceSwitch = (source: "microphone" | "file") => (
+    <button
+      type="button"
+      className="text-button"
+      onClick={() => {
+        setAudioSource(source);
+        setError(null);
+      }}
+    >
+      {source === "file" ? <Upload size={15} /> : <Mic size={15} />}
+      {source === "file" ? "Subir audio" : "Grabar con micrófono"}
+    </button>
+  );
 
-            {meeting ? (
-              <>
-                {minute && (
-                  <MinuteResult minute={minute} onChange={setMinute} />
-                )}
-                {transcription ? (
-                  <>
-                    {minute ? (
-                      <details className="result-support">
-                        <summary>Consultar la transcripción</summary>
-                        <TranscriptPanel
-                          transcription={transcription}
-                          translation={translation}
-                          onTranslate={translate}
-                        />
-                      </details>
-                    ) : (
-                      <>
-                        <TranscriptPanel
-                          transcription={transcription}
-                          translation={translation}
-                          onTranslate={translate}
-                        />
-                        <div className="generate-actions">
-                          <button className="button primary" onClick={generate}>
-                            Generar minuta en español
-                          </button>
-                        </div>
-                      </>
-                    )}
-                    <details className="audio-details">
-                      <summary>Escuchar o descargar el audio</summary>
-                      {audioSource === "file" ? (
-                        <AudioFileInput file={audioFile} />
-                      ) : (
-                        <AudioRecorder
-                          recorder={recorder}
-                          title={meeting.title}
-                        />
-                      )}
-                    </details>
-                  </>
-                ) : audioSource === "file" ? (
-                  <AudioFileInput
-                    file={audioFile}
-                    onSelect={(file) => {
-                      setAudioFile(file);
-                      setError(null);
-                    }}
-                    onProcess={processAudio}
-                  />
-                ) : (
-                  <AudioRecorder
-                    recorder={recorder}
-                    title={meeting.title}
-                    onProcess={processAudio}
-                  />
-                )}
-                <p className="session-note">
-                  El audio y los datos permanecen en esta pestaña. Se perderán
-                  al salir o recargar.
-                </p>
-              </>
-            ) : (
-              <MeetingForm
-                requestMicrophone={audioSource === "microphone"}
-                submitLabel={
-                  audioSource === "file" ? "Continuar con audio" : undefined
-                }
-                onSubmit={(value) => {
-                  setMeeting(value);
-                  if (audioSource === "microphone") void recorder.start();
-                }}
-              />
-            )}
-          </div>
-        </div>
-        <aside className="guide">
-          <p className="eyebrow">DE LA CONVERSACIÓN A LA ACCIÓN</p>
-          <h2>
-            Tu próxima minuta,
-            <br />
-            sin empezar de cero.
-          </h2>
-          <ol className="guide-steps">
-            <li>
-              <span>
-                <Mic size={18} />
-              </span>
-              <div>
-                <strong>Grabá la reunión</strong>
-                <p>Desde tu navegador, a tu ritmo.</p>
-              </div>
-            </li>
-            <li>
-              <span>
-                <FileText size={18} />
-              </span>
-              <div>
-                <strong>Revisá lo importante</strong>
-                <p>Temas, decisiones y próximos pasos.</p>
-              </div>
-            </li>
-            <li>
-              <span>
-                <Download size={18} />
-              </span>
-              <div>
-                <strong>Llevate una minuta clara</strong>
-                <p>Editá y exportá un PDF listo para compartir.</p>
-              </div>
-            </li>
-          </ol>
-          <div className="guide-note">
-            <Check size={17} />
+  // Step 3: processing, whatever produced the audio or text.
+  if (processing)
+    return (
+      <Screen
+        step={3}
+        title="Procesando"
+        hint={<p>{processingTitles[processing]}</p>}
+        art={<ProcessingArt />}
+        fit
+      >
+        <ProcessingStatus
+          stage={processing}
+          onCancel={() => controller.current?.abort()}
+        />
+      </Screen>
+    );
+
+  // Step 1: meeting details and audio source.
+  if (!meeting)
+    return (
+      <Screen
+        step={1}
+        title="Nueva reunión"
+        hint={
+          <p>
+            Contanos de qué se trata. Solo el título y tu nombre son
+            obligatorios.
+          </p>
+        }
+        art={<FormArt />}
+        back="/"
+      >
+        {!aiConfigured && (
+          <div className="notice">
+            <AlertCircle size={17} />
             <p>
-              Vos tenés la última palabra.
-              <br />
-              Siempre podés revisar y editar.
+              La generación con IA todavía no está disponible. Podés grabar la
+              reunión y descargar el audio.
             </p>
           </div>
-        </aside>
-      </div>
-    </main>
+        )}
+        {notices}
+        <p className="body-label">¿Cómo querés sumar el audio?</p>
+        <div
+          className="source-options"
+          role="group"
+          aria-label="Origen del audio"
+        >
+          {(
+            [
+              [
+                "microphone",
+                Mic,
+                "Grabar con micrófono",
+                "Grabá ahora, desde el navegador.",
+              ],
+              [
+                "file",
+                Upload,
+                "Subir audio",
+                "Usá una grabación que ya tengas.",
+              ],
+            ] as const
+          ).map(([source, Icon, label, text]) => (
+            <button
+              key={source}
+              type="button"
+              className="source-option"
+              aria-label={label}
+              aria-describedby={`source-${source}`}
+              aria-pressed={audioSource === source}
+              disabled={recordingBusy}
+              onClick={() => {
+                setAudioSource(source);
+                setError(null);
+              }}
+            >
+              <span className="source-icon">
+                <Icon size={22} />
+              </span>
+              <strong>{label}</strong>
+              <span id={`source-${source}`}>{text}</span>
+              <span className="source-check" aria-hidden="true">
+                <Check size={13} strokeWidth={3} />
+              </span>
+            </button>
+          ))}
+        </div>
+        <MeetingForm
+          initialValue={draft ?? undefined}
+          requestMicrophone={audioSource === "microphone"}
+          submitLabel={
+            audioSource === "file"
+              ? "Continuar con audio"
+              : recordingBusy || recorder.status === "finished"
+                ? "Volver a la reunión"
+                : undefined
+          }
+          onSubmit={(value) => {
+            setMeeting(value);
+            setDraft(null);
+            // A take that is paused or finished is kept; only start fresh.
+            if (
+              audioSource === "microphone" &&
+              (recorder.status === "idle" || recorder.status === "error")
+            )
+              void recorder.start();
+          }}
+        />
+      </Screen>
+    );
+
+  // Step 2: record or pick the audio.
+  const detailsBack = {
+    label: "Volver a los datos de la reunión",
+    onClick: backToDetails,
+  };
+  if (!transcription)
+    return audioSource === "microphone" ? (
+      <Screen
+        step={2}
+        title={
+          recorder.status === "finished" ? "Reunión finalizada" : "En reunión"
+        }
+        hint={
+          <p>
+            <strong>{meeting.title}</strong>
+            {recordingHints[recorder.status]}
+          </p>
+        }
+        art={
+          recorder.status === "finished" ? (
+            <DoneArt />
+          ) : (
+            <RecordingWave status={recorder.status} />
+          )
+        }
+        back={detailsBack}
+        fit
+      >
+        {notices}
+        <AudioRecorder recorder={recorder} onProcess={processAudio} />
+        {!recordingBusy && sourceSwitch("file")}
+        {sessionNote}
+      </Screen>
+    ) : (
+      <Screen
+        step={2}
+        title="Subí tu audio"
+        hint={
+          <p>
+            <strong>{meeting.title}</strong>
+            Elegí la grabación de la reunión y la convertimos en una minuta.
+          </p>
+        }
+        art={<UploadArt />}
+        back={detailsBack}
+      >
+        {notices}
+        <AudioFileInput
+          file={audioFile}
+          onSelect={(file) => {
+            setAudioFile(file);
+            setError(null);
+          }}
+          onProcess={processAudio}
+        />
+        {sourceSwitch("microphone")}
+        {sessionNote}
+      </Screen>
+    );
+
+  // Step 4: the conversation in text and, once generated, the minute.
+  const audioDetails = (
+    <details className="audio-details">
+      <summary>Escuchar o descargar el audio</summary>
+      {audioSource === "file" ? (
+        <AudioFileInput file={audioFile} />
+      ) : (
+        <AudioRecorder recorder={recorder} />
+      )}
+    </details>
+  );
+  const transcript = (
+    <TranscriptPanel
+      transcription={transcription}
+      translation={translation}
+      onTranslate={translate}
+    />
+  );
+  return (
+    <Screen
+      step={4}
+      title={minute ? "Tu minuta" : "Tu conversación"}
+      hint={
+        <p>
+          {minute
+            ? "Lo que se conversó, listo para convertirse en próximos pasos. Revisalo y exportalo."
+            : "Revisá la transcripción y generá la minuta cuando quieras."}
+        </p>
+      }
+      art={<MinuteArt />}
+      back={{ label: "Volver al audio", onClick: () => setConfirmBack(true) }}
+    >
+      {confirmBack && (
+        <ConfirmDialog
+          title="¿Volver al audio?"
+          description="El audio se conserva, pero se descartarán la transcripción y la minuta generadas, junto con los cambios que les hiciste."
+          confirmLabel="Sí, volver"
+          onCancel={() => setConfirmBack(false)}
+          onConfirm={backToAudio}
+        />
+      )}
+      {notices}
+      {minute ? (
+        <MinuteResult minute={minute} onChange={setMinute}>
+          <details className="result-support">
+            <summary>Consultar la transcripción</summary>
+            {transcript}
+          </details>
+          {audioDetails}
+        </MinuteResult>
+      ) : (
+        <>
+          {transcript}
+          {audioDetails}
+          <div className="sticky-actions">
+            <button className="button primary wide" onClick={generate}>
+              Generar minuta en español
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        </>
+      )}
+    </Screen>
   );
 }

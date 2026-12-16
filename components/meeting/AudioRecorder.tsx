@@ -1,14 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import {
+  ArrowRight,
   Mic,
   Pause,
   Play,
   Square,
+  Trash2,
   Download,
   AlertCircle,
   LoaderCircle,
-  Check,
+  RotateCcw,
 } from "lucide-react";
 import type { AudioRecorderState } from "@/hooks/useAudioRecorder";
 import { audioExtension, formatDuration } from "@/lib/audio";
@@ -16,14 +18,12 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function AudioRecorder({
   recorder,
-  title,
   onProcess,
 }: {
   recorder: AudioRecorderState;
-  title: string;
   onProcess?: () => void;
 }) {
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
   const [url, setUrl] = useState("");
   const { status, blob, seconds } = recorder;
   useEffect(() => {
@@ -43,36 +43,37 @@ export function AudioRecorder({
     finished: "Grabación finalizada",
     error: "Revisá tu micrófono",
   };
+  const main = {
+    idle: { label: "Comenzar grabación", icon: <Mic />, run: recorder.start },
+    error: {
+      label: "Reintentar micrófono",
+      icon: <Mic />,
+      run: recorder.start,
+    },
+    requesting: {
+      label: "Cancelar solicitud",
+      icon: <LoaderCircle className="spin" />,
+      run: recorder.cancelPermission,
+    },
+    recording: { label: "Pausar", icon: <Pause />, run: recorder.pause },
+    paused: { label: "Reanudar", icon: <Play />, run: recorder.resume },
+    stopping: {
+      label: "Finalizando audio",
+      icon: <LoaderCircle className="spin" />,
+      run: undefined,
+    },
+  };
+  const active = status === "recording" || status === "paused";
   return (
-    <div className="card recorder-card">
-      <div className={`recording-badge ${status}`} role="status">
-        {status === "requesting" || status === "stopping" ? (
-          <LoaderCircle size={15} className="spin" />
-        ) : status === "finished" ? (
-          <Check size={15} />
-        ) : (
-          <span className="recording-dot" />
-        )}
+    <div className={`recorder ${status}`}>
+      <p className="visually-hidden" role="status">
         {labels[status]}
-      </div>
-      <h2>{title}</h2>
-      <div className={`mic-orbit ${status}`} aria-hidden="true">
-        <Mic size={34} strokeWidth={1.5} />
-      </div>
+      </p>
       <p
         className="timer"
         aria-label={`Tiempo grabado: ${formatDuration(seconds)}`}
       >
         {formatDuration(seconds)}
-      </p>
-      <p className="recorder-hint">
-        {status === "paused"
-          ? "Tomate un momento. El micrófono está en pausa."
-          : status === "requesting"
-            ? "Aceptá el permiso de micrófono en tu navegador."
-            : status === "finished"
-              ? "Tu conversación ya está lista para el siguiente paso."
-              : "Este es el momento de escuchar, conversar y compartir ideas."}
       </p>
       {recorder.error && (
         <div className="notice error" role="alert">
@@ -86,40 +87,44 @@ export function AudioRecorder({
           {recorder.notice}
         </div>
       )}
-      <div className="recorder-controls">
-        {(status === "idle" || status === "error") && (
-          <button className="button primary" onClick={recorder.start}>
-            <Mic size={18} />
-            {status === "error" ? "Reintentar micrófono" : "Comenzar grabación"}
-          </button>
-        )}
-        {status === "requesting" && (
-          <button
-            className="button secondary"
-            onClick={recorder.cancelPermission}
-          >
-            Cancelar solicitud
-          </button>
-        )}
-        {status === "recording" && (
-          <button className="button secondary" onClick={recorder.pause}>
-            <Pause size={18} />
-            Pausar
-          </button>
-        )}
-        {status === "paused" && (
-          <button className="button secondary" onClick={recorder.resume}>
-            <Play size={18} />
-            Reanudar
-          </button>
-        )}
-        {(status === "recording" || status === "paused") && (
-          <button className="button danger" onClick={() => setConfirm(true)}>
-            <Square size={15} />
-            Finalizar reunión
-          </button>
-        )}
-      </div>
+      {status !== "finished" && (
+        <div className="recorder-controls">
+          {active && onProcess && (
+            <button
+              className="recorder-side discard"
+              aria-label="Descartar grabación"
+              title="Descartar grabación"
+              onClick={() => setConfirm("discard")}
+            >
+              <Trash2 />
+            </button>
+          )}
+          <span className="recorder-main-halo">
+            <button
+              className="recorder-main"
+              aria-label={main[status].label}
+              title={main[status].label}
+              disabled={!main[status].run}
+              onClick={main[status].run}
+            >
+              {main[status].icon}
+            </button>
+          </span>
+          {active && (
+            <button
+              className="recorder-side stop"
+              aria-label="Finalizar reunión"
+              title="Finalizar reunión"
+              onClick={() => setConfirm("finish")}
+            >
+              <Square fill="currentColor" />
+            </button>
+          )}
+          {!active && (
+            <p className="recorder-caption">{main[status].label}</p>
+          )}
+        </div>
+      )}
       {status === "finished" && url && (
         <div className="audio-review">
           <audio controls src={url} aria-label="Escuchar grabación" />
@@ -127,32 +132,56 @@ export function AudioRecorder({
             <a
               href={url}
               download={`reunion.${audioExtension(blob!.type)}`}
-              className="button secondary"
+              className="text-button"
             >
-              <Download size={16} />
+              <Download size={15} />
               Descargar audio
             </a>
             {onProcess && (
-              <button className="button primary" onClick={onProcess}>
-                Procesar reunión
+              <button
+                className="text-button"
+                onClick={() => setConfirm("discard")}
+              >
+                <RotateCcw size={15} />
+                Grabar de nuevo
               </button>
             )}
           </div>
+        </div>
+      )}
+      {status === "finished" && url && onProcess && (
+        <div className="sticky-actions">
+          <button className="button primary wide" onClick={onProcess}>
+            Procesar reunión
+            <ArrowRight size={18} />
+          </button>
         </div>
       )}
       <div className="recorder-footnote">
         <span>Solo micrófono · Máximo 60 min</span>
         <span>{(recorder.bytes / 1_000_000).toFixed(1)} MB / 24 MB</span>
       </div>
-      {confirm && (
+      {confirm === "finish" && (
         <ConfirmDialog
           title="¿Finalizar la reunión?"
           description="Se detendrá la grabación y podrás revisar el audio antes de generar la minuta."
           confirmLabel="Sí, finalizar"
-          onCancel={() => setConfirm(false)}
+          onCancel={() => setConfirm(null)}
           onConfirm={() => {
-            setConfirm(false);
+            setConfirm(null);
             recorder.finish();
+          }}
+        />
+      )}
+      {confirm === "discard" && (
+        <ConfirmDialog
+          title="¿Descartar la grabación?"
+          description="Se borrará el audio grabado hasta ahora. Esta acción no se puede deshacer."
+          confirmLabel="Sí, descartar"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            setConfirm(null);
+            recorder.discard();
           }}
         />
       )}

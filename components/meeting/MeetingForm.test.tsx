@@ -18,6 +18,23 @@ describe("MeetingForm", () => {
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+  it("muestra las secciones plegadas y abre la que tiene errores", async () => {
+    render(<MeetingForm onSubmit={vi.fn()} />);
+    const details = screen
+      .getByText("Los detalles de la reunión")
+      .closest("details");
+    const people = screen.getByText("¿Quiénes participan?").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(people).not.toHaveAttribute("open");
+    expect(screen.getByText("Obligatorio")).toBeInTheDocument();
+    expect(screen.getByText("Opcional")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /iniciar reunión/i }),
+    );
+    expect(details).toHaveAttribute("open");
+    expect(people).not.toHaveAttribute("open");
+    expect(screen.getByText("Revisar")).toBeInTheDocument();
+  });
   it("valida participantes y entrega los metadatos normalizados", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

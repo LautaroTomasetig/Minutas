@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { AudioLines } from "lucide-react";
+import type { Metadata, Viewport } from "next";
+import { Google_Sans } from "next/font/google";
 import "./globals.css";
 import "./recorder.css";
 import "./processing.css";
@@ -12,40 +11,26 @@ export const metadata: Metadata = {
     "Grabá tus reuniones y transformá las conversaciones en minutas claras, editables y listas para compartir.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#d85736",
+};
+
+const googleSans = Google_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-google-sans",
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es">
+    <html lang="es" className={googleSans.variable}>
       <body>
         <a className="skip-link" href="#content">
           Saltar al contenido
         </a>
-        <header className="site-header">
-          <div className="header-inner">
-            <Link href="/" className="brand" aria-label="Minutas, inicio">
-              <span className="brand-icon">
-                <AudioLines size={23} />
-              </span>
-              minutas<span className="brand-dot">.</span>
-            </Link>
-            <nav aria-label="Navegación principal">
-              <Link href="/">Reuniones</Link>
-              <Link className="nav-create" href="/reuniones/nueva">
-                Nueva reunión <span>＋</span>
-              </Link>
-            </nav>
-            
-          </div>
-        </header>
         <div id="content">{children}</div>
-        <footer className="site-footer">
-          <span>
-            minutas<span className="accent">.</span>
-          </span>
-          <p>By Lautaro Tomasetig</p>
-          <small>Conversaciones que se convierten en próximos pasos.</small>
-        </footer>
       </body>
     </html>
   );

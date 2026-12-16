@@ -127,12 +127,22 @@ it("keeps automatic microphone start, pause/resume, confirmation and the existin
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
     audio: true,
   });
-  expect(screen.getByRole("button", { name: "Subir audio" })).toBeDisabled();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "En reunión" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Subir audio" }),
+  ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Pausar" }));
-  expect(screen.getByRole("button", { name: "Subir audio" })).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Subir audio" }),
+  ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Reanudar" }));
   await user.click(screen.getByRole("button", { name: "Finalizar reunión" }));
   await user.click(screen.getByRole("button", { name: "Sí, finalizar" }));
+  expect(
+    await screen.findByRole("button", { name: "Subir audio" }),
+  ).toBeEnabled();
   await user.click(
     await screen.findByRole("button", { name: "Procesar reunión" }),
   );
@@ -140,6 +150,45 @@ it("keeps automatic microphone start, pause/resume, confirmation and the existin
   expect(api.transcribeAudio.mock.calls[0][0].type).toBe("audio/webm");
   expect(
     await screen.findByRole("button", { name: "Exportar PDF" }),
+  ).toBeInTheDocument();
+});
+it("goes back a step keeping the meeting data and the recorded audio", async () => {
+  const user = await start("microphone");
+  await screen.findByText("Grabando", { exact: true });
+  await user.click(screen.getByRole("button", { name: "Finalizar reunión" }));
+  await user.click(screen.getByRole("button", { name: "Sí, finalizar" }));
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Reunión finalizada",
+    }),
+  ).toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "Volver a los datos de la reunión" }),
+  );
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Nueva reunión" }),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText(/Título de la reunión/)).toHaveValue(
+    "Reunión existente",
+  );
+  expect(screen.getByLabelText(/Autor de la minuta/)).toHaveValue(
+    "Autor de prueba",
+  );
+  await user.click(screen.getByRole("button", { name: "Volver a la reunión" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Reunión finalizada" }),
+  ).toBeInTheDocument();
+  expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole("button", { name: "Procesar reunión" }));
+  await screen.findByRole("button", { name: "Exportar PDF" });
+  await user.click(screen.getByRole("button", { name: "Volver al audio" }));
+  await user.click(screen.getByRole("button", { name: "Sí, volver" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Reunión finalizada" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Procesar reunión" }),
   ).toBeInTheDocument();
 });
 it.each([

@@ -55,6 +55,22 @@ export function useAudioRecorder() {
     current.stop();
     stopTracks();
   }, [clearTimer, elapsed, stopTracks]);
+  const discard = useCallback(() => {
+    // A new generation makes the pending onstop/ondataavailable ignore this take.
+    generation.current++;
+    clearTimer();
+    if (recorder.current && recorder.current.state !== "inactive")
+      recorder.current.stop();
+    stopTracks();
+    busy.current = false;
+    accumulated.current = 0;
+    setSeconds(0);
+    setBytes(0);
+    setBlob(null);
+    setError(null);
+    setNotice(null);
+    setStatus("idle");
+  }, [clearTimer, stopTracks]);
   const cancelPermission = useCallback(() => {
     generation.current++;
     busy.current = false;
@@ -216,6 +232,7 @@ export function useAudioRecorder() {
     pause,
     resume,
     finish,
+    discard,
     cancelPermission,
   };
 }

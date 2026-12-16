@@ -39,9 +39,7 @@ class MockRecorder {
   }
 }
 function Harness() {
-  return (
-    <AudioRecorder title="Reunión de equipo" recorder={useAudioRecorder()} />
-  );
+  return <AudioRecorder recorder={useAudioRecorder()} onProcess={() => {}} />;
 }
 beforeEach(() => {
   stopTrack.mockClear();
@@ -96,6 +94,24 @@ describe("AudioRecorder", () => {
       screen.getByRole("link", { name: "Descargar audio" }),
     ).toHaveAttribute("download", "reunion.webm");
     expect(stopTrack).toHaveBeenCalled();
+  });
+  it("descarta la grabación tras confirmar y vuelve al inicio", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(
+      screen.getByRole("button", { name: /comenzar grabación/i }),
+    );
+    expect(await screen.findByText("Grabando")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Descartar grabación" }),
+    );
+    expect(stopTrack).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Sí, descartar" }));
+    expect(await screen.findByText("Listo para comenzar")).toBeInTheDocument();
+    expect(stopTrack).toHaveBeenCalled();
+    expect(
+      screen.queryByRole("link", { name: "Descargar audio" }),
+    ).not.toBeInTheDocument();
   });
   it("libera permisos concedidos después de cancelar", async () => {
     let resolve!: (stream: MediaStream) => void;
