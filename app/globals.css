@@ -17,8 +17,35 @@
 * {
   box-sizing: border-box;
 }
+/* The app only scrolls vertically. clip (unlike hidden) does not create a
+   scroll container, so the sticky action bar keeps working. */
+html,
+body {
+  overflow-x: clip;
+}
 html {
   background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* iOS zooms into fields under 16px on focus, which leaves the page pannable
+   sideways; touch screens get 16px fields. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+/* Browsers without overflow: clip (older iOS) slide screens in vertically,
+   so the entrance can never push content past the right edge. */
+@supports not (overflow-x: clip) {
+  @keyframes screen-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
 }
 body {
   margin: 0;
