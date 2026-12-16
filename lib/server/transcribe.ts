@@ -59,6 +59,15 @@ export async function validateAudio(
     );
   return file;
 }
+const providerStatusMessages: Record<string, string> = {
+  incomplete:
+    "La transcripción quedó incompleta. Probá de nuevo o con un audio más corto.",
+  failed:
+    "La IA no pudo transcribir el audio. Volvé a intentar en unos minutos.",
+  cancelled: "La transcripción se canceló antes de terminar. Volvé a intentar.",
+  budget_exceeded:
+    "Se alcanzó el límite de uso de Gemini. Revisá la cuota de tu clave e intentá más tarde.",
+};
 export async function transcribe(file: File, signal: AbortSignal) {
   signal.throwIfAborted();
   const client = aiClient();
@@ -107,7 +116,7 @@ export async function transcribe(file: File, signal: AbortSignal) {
     measure();
     stage = "model";
     stageStarted = performance.now();
-    const result = await client.interactions.create(
+    let result = await client.interactions.create(
       {
         model: "gemini-3.5-transcribe",
         store: false,
@@ -118,14 +127,36 @@ export async function transcribe(file: File, signal: AbortSignal) {
       },
       { signal, maxRetries: 0, timeout: 150_000 },
     );
+    // Long audio can come back still running; follow it until it settles.
+    // The route's total timeout bounds this loop.
+    while (result.status === "in_progress" || result.status === "queued") {
+      await delay(1500, undefined, { signal });
+      result = await client.interactions.get(result.id, undefined, { signal });
+    }
     measure();
-    if (result.status !== "completed" || typeof result.output_text !== "string")
+    if (result.status !== "completed") {
+      // Status and error codes only: never the transcript or provider messages.
+      console.error("[audio] gemini_status", {
+        status: result.status,
+        errors: result.errors?.map((error) => error.code),
+      });
+      throw new ServiceError(
+        "INVALID_PROVIDER_RESPONSE",
+        providerStatusMessages[result.status] ??
+          "La transcripción recibida está incompleta.",
+        502,
+      );
+    }
+    // The SDK only sets output_text when the model returned some text, so a
+    // completed interaction without it means nothing was transcribed.
+    const transcript = result.output_text ?? "";
+    if (typeof transcript !== "string")
       throw new ServiceError(
         "INVALID_PROVIDER_RESPONSE",
         "La transcripción recibida está incompleta.",
         502,
       );
-    if (!result.output_text.trim())
+    if (!transcript.trim())
       throw new ServiceError(
         "NO_SPEECH",
         "No se detectó voz en el audio. Revisá que se escuche la conversación.",
@@ -133,7 +164,7 @@ export async function transcribe(file: File, signal: AbortSignal) {
       );
     const response = transcribeResponseSchema.safeParse({
       success: true,
-      transcript: result.output_text,
+      transcript,
       // Unary Transcribe detects speech but its documented response has no language code.
       detectedLanguage: "und",
     });

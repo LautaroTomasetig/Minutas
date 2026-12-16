@@ -4,6 +4,7 @@ import { ApiError } from "@google/genai";
 vi.mock("server-only", () => ({}));
 const provider = vi.hoisted(() => ({
   create: vi.fn(),
+  poll: vi.fn(),
   upload: vi.fn(),
   get: vi.fn(),
   delete: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock("@vercel/blob", async (original) => ({
 vi.mock("@/lib/server/ai", async (original) => ({
   ...(await original<typeof import("@/lib/server/ai")>()),
   aiClient: () => ({
-    interactions: { create: provider.create },
+    interactions: { create: provider.create, get: provider.poll },
     files: {
       upload: provider.upload,
       get: provider.get,
@@ -192,20 +193,45 @@ describe("reference transcription", () => {
   });
   it.each([
     { status: "incomplete", output_text: "fragment" },
+    { status: "failed", errors: [{ code: "x", message: "private-detail" }] },
     { status: "completed", output_text: 12 },
-    { status: "completed" },
   ])("rejects incomplete or malformed model output", async (result) => {
     provider.create.mockResolvedValue(result);
-    expect((await POST(req())).status).toBe(502);
+    const response = await POST(req());
+    expect(response.status).toBe(502);
+    expect(await response.text()).not.toContain("private-detail");
     expect(storage.del).toHaveBeenCalledOnce();
   });
-  it("handles audio without speech", async () => {
-    provider.create.mockResolvedValue({
+  it("explains a provider quota limit", async () => {
+    provider.create.mockResolvedValue({ status: "budget_exceeded" });
+    const response = await POST(req());
+    expect(response.status).toBe(502);
+    expect((await response.json()).error.message).toMatch(/límite de uso/);
+  });
+  // The SDK omits output_text when the model produced no text at all.
+  it.each([{ output_text: " " }, {}])(
+    "handles audio without speech",
+    async (output) => {
+      provider.create.mockResolvedValue({ status: "completed", ...output });
+      expect((await POST(req())).status).toBe(422);
+      expect(storage.del).toHaveBeenCalledOnce();
+    },
+  );
+  it("follows an interaction that is still running", async () => {
+    provider.create.mockResolvedValue({ id: "i-1", status: "in_progress" });
+    provider.poll.mockResolvedValue({
+      id: "i-1",
       status: "completed",
-      output_text: " ",
+      output_text: "Listo.",
     });
-    expect((await POST(req())).status).toBe(422);
-    expect(storage.del).toHaveBeenCalledOnce();
+    const response = await POST(req());
+    expect(response.status).toBe(200);
+    expect(provider.poll).toHaveBeenCalledWith(
+      "i-1",
+      undefined,
+      expect.anything(),
+    );
+    expect((await response.json()).transcript).toBe("Listo.");
   });
   it("keeps successful transcription if Blob deletion fails, with a safe log", async () => {
     storage.del.mockRejectedValue(new Error("private-detail"));
