@@ -8,6 +8,7 @@ import {
   Trash2,
   Users,
   Mic,
+  MonitorSpeaker,
   CalendarDays,
   Upload,
 } from "lucide-react";
@@ -18,13 +19,14 @@ export function MeetingForm({
   initialValue,
   submitLabel = "Iniciar reunión",
   editing = false,
-  requestMicrophone = true,
+  source = "microphone",
 }: {
   onSubmit: (meeting: Meeting) => void;
   initialValue?: Meeting;
   submitLabel?: string;
   editing?: boolean;
-  requestMicrophone?: boolean;
+  /** Where the audio will come from; it only changes the hint under the button. */
+  source?: "microphone" | "system" | "file";
 }) {
   const [value, setValue] = useState<Meeting>(initialValue ?? newMeeting);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -299,10 +301,15 @@ export function MeetingForm({
         <p className="action-note">
           {editing ? (
             "Los cambios se aplican a la minuta de esta sesión."
-          ) : !requestMicrophone ? (
+          ) : source === "file" ? (
             <>
               <Upload size={14} />
               En el siguiente paso elegís el archivo de audio.
+            </>
+          ) : source === "system" ? (
+            <>
+              <MonitorSpeaker size={14} />
+              Vas a elegir la pestaña de la llamada: activá «Compartir audio».
             </>
           ) : (
             <>

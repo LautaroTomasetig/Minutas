@@ -59,3 +59,17 @@ export function RecordingWave({ status }: { status: RecorderStatus }) {
     </div>
   );
 }
+
+// Same states for an online meeting: the audio comes from the shared call.
+export const systemRecordingHints: Record<RecorderStatus, string> = {
+  idle: "Cuando quieras, tocá el botón y elegí la pestaña de la videollamada.",
+  requesting:
+    "Elegí la pestaña de la videollamada y activá «Compartir audio de la pestaña».",
+  recording:
+    "Grabando la llamada y tu micrófono. No dejes de compartir hasta terminar.",
+  paused: "Tomate un momento. La grabación de la llamada está en pausa.",
+  stopping: "Estamos guardando el audio.",
+  finished:
+    "Escuchá la grabación y seguí al próximo paso para crear la minuta.",
+  error: "Revisá que hayas compartido la llamada con audio y volvé a intentar.",
+};

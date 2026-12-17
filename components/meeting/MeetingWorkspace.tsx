@@ -1,12 +1,27 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowRight, Check, Mic, Upload } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Mic,
+  MonitorSpeaker,
+  Upload,
+} from "lucide-react";
 import { MeetingForm } from "./MeetingForm";
 import type { Meeting } from "@/lib/schemas/meeting";
 import type { Transcription } from "@/lib/schemas/api";
-import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import {
+  canCaptureSystemAudio,
+  useAudioRecorder,
+  type CaptureMode,
+} from "@/hooks/useAudioRecorder";
 import { AudioRecorder } from "./AudioRecorder";
-import { RecordingWave, recordingHints } from "./RecordingWave";
+import {
+  RecordingWave,
+  recordingHints,
+  systemRecordingHints,
+} from "./RecordingWave";
 import { AudioFileInput } from "./AudioFileInput";
 import {
   ProcessingStatus,
@@ -36,9 +51,15 @@ export function MeetingWorkspace({
 }: {
   aiConfigured?: boolean;
 }) {
-  const [audioSource, setAudioSource] = useState<"microphone" | "file">(
+  const [audioSource, setAudioSource] = useState<CaptureMode | "file">(
     "microphone",
   );
+  // Known only in the browser, so it is read after mounting (no SSR mismatch).
+  const [systemAudio, setSystemAudio] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSystemAudio(canCaptureSystemAudio());
+  }, []);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   // Meeting data kept while the user steps back to edit it.
@@ -270,6 +291,16 @@ export function MeetingWorkspace({
                 "Grabar con micrófono",
                 "Grabá ahora, desde el navegador.",
               ],
+              ...(systemAudio
+                ? ([
+                    [
+                      "system",
+                      MonitorSpeaker,
+                      "Reunión online",
+                      "Grabá la videollamada que tenés en otra pestaña.",
+                    ],
+                  ] as const)
+                : []),
               [
                 "file",
                 Upload,
@@ -285,7 +316,8 @@ export function MeetingWorkspace({
               aria-label={label}
               aria-describedby={`source-${source}`}
               aria-pressed={audioSource === source}
-              disabled={recordingBusy}
+              // A recorded take belongs to its source; "Grabar de nuevo" frees it.
+              disabled={recordingBusy || recorder.status === "finished"}
               onClick={() => {
                 setAudioSource(source);
                 setError(null);
@@ -304,7 +336,7 @@ export function MeetingWorkspace({
         </div>
         <MeetingForm
           initialValue={draft ?? undefined}
-          requestMicrophone={audioSource === "microphone"}
+          source={audioSource}
           submitLabel={
             audioSource === "file"
               ? "Continuar con audio"
@@ -317,10 +349,10 @@ export function MeetingWorkspace({
             setDraft(null);
             // A take that is paused or finished is kept; only start fresh.
             if (
-              audioSource === "microphone" &&
+              audioSource !== "file" &&
               (recorder.status === "idle" || recorder.status === "error")
             )
-              void recorder.start();
+              void recorder.start(audioSource);
           }}
         />
       </Screen>
@@ -332,7 +364,7 @@ export function MeetingWorkspace({
     onClick: backToDetails,
   };
   if (!transcription)
-    return audioSource === "microphone" ? (
+    return audioSource !== "file" ? (
       <Screen
         step={2}
         title={
@@ -341,7 +373,11 @@ export function MeetingWorkspace({
         hint={
           <p>
             <strong>{meeting.title}</strong>
-            {recordingHints[recorder.status]}
+            {
+              (audioSource === "system"
+                ? systemRecordingHints
+                : recordingHints)[recorder.status]
+            }
           </p>
         }
         art={

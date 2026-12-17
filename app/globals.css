@@ -467,7 +467,8 @@ p {
 /* ——— Audio source cards ——— */
 .source-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Two cards on phones; three (with "Reunión online") on desktop. */
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
   margin-bottom: 26px;
 }

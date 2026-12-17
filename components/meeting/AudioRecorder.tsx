@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Mic,
+  MonitorSpeaker,
   Pause,
   Play,
   Square,
@@ -43,12 +44,18 @@ export function AudioRecorder({
     finished: "Grabación finalizada",
     error: "Revisá tu micrófono",
   };
+  const startIcon =
+    recorder.mode === "system" ? <MonitorSpeaker /> : <Mic />;
   const main = {
-    idle: { label: "Comenzar grabación", icon: <Mic />, run: recorder.start },
+    idle: {
+      label: "Comenzar grabación",
+      icon: startIcon,
+      run: () => void recorder.start(),
+    },
     error: {
       label: "Reintentar micrófono",
-      icon: <Mic />,
-      run: recorder.start,
+      icon: startIcon,
+      run: () => void recorder.start(),
     },
     requesting: {
       label: "Cancelar solicitud",
@@ -120,9 +127,7 @@ export function AudioRecorder({
               <Square fill="currentColor" />
             </button>
           )}
-          {!active && (
-            <p className="recorder-caption">{main[status].label}</p>
-          )}
+          {!active && <p className="recorder-caption">{main[status].label}</p>}
         </div>
       )}
       {status === "finished" && url && (
@@ -158,7 +163,12 @@ export function AudioRecorder({
         </div>
       )}
       <div className="recorder-footnote">
-        <span>Solo micrófono · Máximo 60 min</span>
+        <span>
+          {recorder.mode === "system"
+            ? "Llamada + tu micrófono"
+            : "Solo micrófono"}{" "}
+          · Máximo 60 min
+        </span>
         <span>{(recorder.bytes / 1_000_000).toFixed(1)} MB / 24 MB</span>
       </div>
       {confirm === "finish" && (
